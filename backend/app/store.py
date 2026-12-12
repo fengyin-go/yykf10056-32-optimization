@@ -31,17 +31,27 @@ class Store:
         return sqlite3.connect(self.path, timeout=10)
 
     @contextmanager
-    def edit(self, module):
+    def edit(self, *modules):
+        """Open one atomic write transaction covering every named module.
+
+        Stage progress has to validate acceptance corrections, tillage evidence
+        and the shift/zone application in the same snapshot, then write more
+        than one of them.  A single ``BEGIN IMMEDIATE`` lock around all named
+        modules keeps that check-and-write sequence serial across requests.
+        """
+        modules = tuple(modules)
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            records = self.read(db, module)
-            token = self.active.set((db, module, records))
+            records = {module: self.read(db, module) for module in modules}
+            token = self.active.set((db, records))
             try:
                 yield
-                db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
-                )
+                for module, rows in records.items():
+                    db.execute(
+                        "INSERT INTO modules(name, records) VALUES (?, ?) "
+                        "ON CONFLICT(name) DO UPDATE SET records=excluded.records",
+                        (module, json.dumps(rows, ensure_ascii=False)),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -58,13 +68,17 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, records = active
+            return records.get(module, self.read(db, module))
         with closing(self.connect()) as db:
             return self.read(db, module)
 
     def find(self, module, entry_id):
         return next((row for row in self.rows(module) if row["id"] == entry_id), None)
+
+    @staticmethod
+    def next_id(rows):
+        return max((int(row.get("id", 0)) for row in rows), default=0) + 1
 
     def overview(self):
         with closing(self.connect()) as db:

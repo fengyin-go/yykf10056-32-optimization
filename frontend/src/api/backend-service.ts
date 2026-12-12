@@ -105,6 +105,14 @@ export const CROSS_MODULE_MAP: Record<string, Array<{ label: string; endpoint: s
   ],
   progress: [
     { label: '全模块看板', endpoint: 'progress-dashboard' },
+    { label: '修改依据回查', endpoint: 'progress-corrections' },
+    { label: '当前依据一致性', endpoint: 'progress-consistency' },
+  ],
+  acceptance: [
+    { label: '关联进度更正联', endpoint: 'progress-corrections' },
+  ],
+  stageapply: [
+    { label: '原时段回查', endpoint: 'stageapply-slot' },
   ],
   handover: [
     { label: '未完成项冻结', endpoint: 'handover-freeze' },

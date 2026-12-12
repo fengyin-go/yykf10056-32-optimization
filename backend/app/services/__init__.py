@@ -16,7 +16,9 @@ from app.services.drying import DryingService
 from app.services.storage import StorageService
 from app.services.quality import QualityService
 from app.services.change import ChangeService
+from app.services.acceptance import AcceptanceService
 from app.services.progress import ProgressService
+from app.services.stageapply import StageApplyService
 from app.services.note import NoteService
 from app.services.handover import HandoverService
 from app.services.seasonplan import SeasonplanService
@@ -38,7 +40,9 @@ SERVICES: dict[str, BaseModuleService] = {
     "storage": StorageService(),
     "quality": QualityService(),
     "change": ChangeService(),
+    "acceptance": AcceptanceService(),
     "progress": ProgressService(),
+    "stageapply": StageApplyService(),
     "note": NoteService(),
     "handover": HandoverService(),
     "seasonplan": SeasonplanService(),

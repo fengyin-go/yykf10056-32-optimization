@@ -129,3 +129,39 @@ def handover_freeze():
     if not svc:
         raise HTTPException(500, "handover 服务未就绪")
     return svc.freeze_incomplete()
+
+
+@router.get("/progress-consistency/{progress_id}")
+def progress_consistency(progress_id: int):
+    """田管进度 → 当前依据核对：更正联、引用验收号、原时段占用。"""
+    svc = SERVICES.get("progress")
+    if not svc:
+        raise HTTPException(500, "progress 服务未就绪")
+    result = svc.consistency(progress_id)
+    if not result.get("ok"):
+        raise HTTPException(404, result.get("error", "核对失败"))
+    return result
+
+
+@router.get("/progress-corrections/{progress_id}")
+def progress_corrections(progress_id: int):
+    """田管进度 → 关联阶段验收更正联清单（交给接班人的可核对凭据）。"""
+    svc = SERVICES.get("progress")
+    if not svc:
+        raise HTTPException(500, "progress 服务未就绪")
+    result = svc.linked_corrections(progress_id)
+    if not result.get("ok"):
+        raise HTTPException(404, result.get("error", "关联失败"))
+    return result
+
+
+@router.get("/stageapply-slot/{application_id}")
+def stageapply_slot(application_id: int):
+    """阶段作业申请 → 原时段回查：继续原时段办理，还是重排。"""
+    svc = SERVICES.get("stageapply")
+    if not svc:
+        raise HTTPException(500, "stageapply 服务未就绪")
+    result = svc.slot_plan(application_id)
+    if not result.get("ok"):
+        raise HTTPException(404, result.get("error", "回查失败"))
+    return result
